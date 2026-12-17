@@ -1,4 +1,6 @@
+using InvoiceTracker.Application.Common;
 using InvoiceTracker.Application.Invoices;
+using InvoiceTracker.Application.Invoices.ListInvoices;
 using InvoiceTracker.Domain.Invoices;
 
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +19,59 @@ public sealed class InvoiceQueries(InvoiceTrackerDbContext dbContext) : IInvoice
             .SingleOrDefaultAsync(i => i.Id == id, cancellationToken);
 
         return invoice is null ? null : MapToResponse(invoice);
+    }
+
+    public async Task<Page<InvoiceSummaryResponse>> ListInvoicesAsync(ListInvoicesQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        var invoices = dbContext.Invoices.AsNoTracking();
+
+        if (query.Status is not null)
+        {
+            var status = Enum.Parse<InvoiceStatus>(query.Status, ignoreCase: true);
+            invoices = invoices.Where(i => i.Status == status);
+        }
+
+        if (query.CustomerId is not null)
+        {
+            invoices = invoices.Where(i => i.CustomerId == query.CustomerId);
+        }
+
+        var totalCount = await invoices.CountAsync(cancellationToken);
+
+        // The total is summed in SQL so the lines aren't loaded. The number is formatted after the query,
+        // because its format is domain code that SQL can't run.
+        var rows = await invoices
+            .OrderByDescending(i => i.Id)
+            .Skip(query.Offset)
+            .Take(query.Limit)
+            .Select(i => new
+            {
+                i.Id,
+                i.CustomerId,
+                i.Number,
+                i.Status,
+                i.Currency,
+                i.CurrencyMinorUnits,
+                i.IssueDate,
+                i.DueDate,
+                Total = i.Lines.Sum(l => l.Total)
+            })
+            .ToListAsync(cancellationToken);
+
+        var items = rows
+            .Select(row => new InvoiceSummaryResponse(
+                row.Id,
+                row.CustomerId,
+                row.Number?.ToString(),
+                row.Status.ToString(),
+                row.Currency,
+                row.IssueDate,
+                row.DueDate,
+                Math.Round(row.Total, row.CurrencyMinorUnits)))
+            .ToList();
+
+        return new Page<InvoiceSummaryResponse>(items, totalCount);
     }
 
     private static InvoiceResponse MapToResponse(Invoice invoice)

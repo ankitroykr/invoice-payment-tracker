@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceTracker.Api.IntegrationTests.Customers;
 
-public sealed class CreateCustomerTests(InvoiceTrackerApiFactory factory)
+public sealed class CreateCustomerTests(InvoiceTrackerApiFactory factory) : DatabaseTestBase(factory)
 {
     private const string ValidCustomerName = "Test Customer";
 
@@ -21,7 +21,7 @@ public sealed class CreateCustomerTests(InvoiceTrackerApiFactory factory)
     public async Task PostCustomer_ReturnsValidationProblem400_WhenCustomerNameIsMissingOrEmpty(string? customerName)
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
 
         // Act
         var response = await client.PostAsJsonAsync("api/customers",
@@ -42,7 +42,7 @@ public sealed class CreateCustomerTests(InvoiceTrackerApiFactory factory)
     public async Task PostCustomer_Returns201WithNewCustomerLocation_WhenRequestIsValid()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
 
         // Act
         var response = await client.PostAsJsonAsync("api/customers",

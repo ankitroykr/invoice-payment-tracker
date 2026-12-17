@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceTracker.Api.IntegrationTests.Invoices;
 
-public sealed class VoidInvoiceTests(InvoiceTrackerApiFactory factory)
+public sealed class VoidInvoiceTests(InvoiceTrackerApiFactory factory) : DatabaseTestBase(factory)
 {
     private const int InvoiceIdThatDoesNotExist = int.MaxValue;
 
@@ -21,7 +21,7 @@ public sealed class VoidInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostVoid_Returns204AndVoidsInvoice_WhenInvoiceIsIssued()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
         var invoiceId = await client.CreateInvoiceAsync();
         var dueDate = Today.AddDays(30);
 
@@ -45,7 +45,7 @@ public sealed class VoidInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostVoid_ReturnsProblemDetails422_WhenInvoiceIsStillDraft()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
         var invoiceId = await client.CreateInvoiceAsync();
 
         // Act
@@ -63,7 +63,7 @@ public sealed class VoidInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostVoid_ReturnsProblemDetails422_WhenInvoiceIsAlreadyVoid()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
         var invoiceId = await client.CreateInvoiceAsync();
         var issueResponse = await client.PostAsJsonAsync($"api/invoices/{invoiceId}/issue", new { DueDate = Today },
             TestContext.Current.CancellationToken);
@@ -87,7 +87,7 @@ public sealed class VoidInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostVoid_ReturnsProblemDetails404_WhenInvoiceDoesNotExist()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
 
         // Act
         var response = await client.PostAsync($"api/invoices/{InvoiceIdThatDoesNotExist}/void", null,
@@ -104,7 +104,7 @@ public sealed class VoidInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostVoid_ReturnsValidationProblem400_WhenInvoiceIdIsNotPositive()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
 
         // Act
         var response = await client.PostAsync($"api/invoices/{InvalidInvoiceId}/void", null,

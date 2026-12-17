@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace InvoiceTracker.Api.IntegrationTests.Invoices;
 
-public sealed class InvoiceNumberCounterTests(InvoiceTrackerApiFactory factory)
+public sealed class InvoiceNumberCounterTests(InvoiceTrackerApiFactory factory) : DatabaseTestBase(factory)
 {
     private const int Year = 2085;
 
@@ -13,7 +13,7 @@ public sealed class InvoiceNumberCounterTests(InvoiceTrackerApiFactory factory)
     public async Task GetNextSequenceAsync_ReturnsPreviousPlusOne_WhenCalledAgainForTheSameYear()
     {
         // Arrange
-        await using var scope = factory.Services.CreateAsyncScope();
+        await using var scope = Factory.Services.CreateAsyncScope();
         var invoiceNumberCounter = scope.ServiceProvider.GetRequiredService<IInvoiceNumberCounter>();
         var firstSequence =
             await invoiceNumberCounter.GetNextSequenceAsync(Year, TestContext.Current.CancellationToken);
@@ -31,7 +31,7 @@ public sealed class InvoiceNumberCounterTests(InvoiceTrackerApiFactory factory)
     {
         // Arrange
         const int year = 2086;
-        await using var scope = factory.Services.CreateAsyncScope();
+        await using var scope = Factory.Services.CreateAsyncScope();
         var invoiceNumberCounter = scope.ServiceProvider.GetRequiredService<IInvoiceNumberCounter>();
 
         // Act
@@ -60,7 +60,7 @@ public sealed class InvoiceNumberCounterTests(InvoiceTrackerApiFactory factory)
     // the same as concurrent requests to the API.
     private async Task<int> GetNextSequenceInOwnScopeAsync(int year)
     {
-        await using var scope = factory.Services.CreateAsyncScope();
+        await using var scope = Factory.Services.CreateAsyncScope();
         var invoiceNumberCounter = scope.ServiceProvider.GetRequiredService<IInvoiceNumberCounter>();
 
         return await invoiceNumberCounter.GetNextSequenceAsync(year, TestContext.Current.CancellationToken);

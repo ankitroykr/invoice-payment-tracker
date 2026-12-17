@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceTracker.Api.IntegrationTests.Invoices;
 
-public sealed class IssueInvoiceTests(InvoiceTrackerApiFactory factory)
+public sealed class IssueInvoiceTests(InvoiceTrackerApiFactory factory) : DatabaseTestBase(factory)
 {
     private const int InvoiceIdThatDoesNotExist = int.MaxValue;
 
@@ -19,7 +19,7 @@ public sealed class IssueInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostIssue_Returns204AndIssuesInvoice_WhenInvoiceIsDraft()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
         var invoiceId = await client.CreateInvoiceAsync();
         var dueDate = Today.AddDays(30);
 
@@ -42,7 +42,7 @@ public sealed class IssueInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostIssue_ReturnsValidationProblem400_WhenDueDateIsBeforeToday()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
         var invoiceId = await client.CreateInvoiceAsync();
 
         // Act
@@ -62,7 +62,7 @@ public sealed class IssueInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostIssue_ReturnsProblemDetails404_WhenInvoiceDoesNotExist()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
 
         // Act
         var response = await client.PostAsJsonAsync($"api/invoices/{InvoiceIdThatDoesNotExist}/issue",
@@ -80,7 +80,7 @@ public sealed class IssueInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostIssue_ReturnsProblemDetails422_WhenInvoiceIsAlreadyIssued()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
         var invoiceId = await client.CreateInvoiceAsync();
         var firstIssue = await client.PostAsJsonAsync($"api/invoices/{invoiceId}/issue", new { DueDate = Today },
             TestContext.Current.CancellationToken);

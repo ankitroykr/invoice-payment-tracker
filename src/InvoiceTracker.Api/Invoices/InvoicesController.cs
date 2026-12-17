@@ -3,6 +3,7 @@ using InvoiceTracker.Api.Security;
 using InvoiceTracker.Application.Invoices;
 using InvoiceTracker.Application.Invoices.CreateInvoice;
 using InvoiceTracker.Application.Invoices.IssueInvoice;
+using InvoiceTracker.Application.Invoices.ListInvoices;
 using InvoiceTracker.Application.Invoices.VoidInvoice;
 
 using Microsoft.AspNetCore.Authorization;
@@ -11,17 +12,19 @@ using Microsoft.AspNetCore.Mvc;
 namespace InvoiceTracker.Api.Invoices;
 
 /// <summary>
-/// Creates draft invoices, issues them, voids them, and gets them by their identifier.
+/// Creates draft invoices, issues them, voids them, lists them, and gets them by their identifier.
 /// </summary>
 /// <param name="createInvoiceHandler">Creates a draft invoice from the request.</param>
 /// <param name="invoiceQueries">Reads an invoice for the response.</param>
 /// <param name="issueInvoiceHandler">Issues a draft invoice.</param>
 /// <param name="voidInvoiceHandler">Voids an issued invoice.</param>
+/// <param name="listInvoicesHandler">Reads one page of invoices.</param>
 public sealed class InvoicesController(
     CreateInvoiceHandler createInvoiceHandler,
     IInvoiceQueries invoiceQueries,
     IssueInvoiceHandler issueInvoiceHandler,
-    VoidInvoiceHandler voidInvoiceHandler)
+    VoidInvoiceHandler voidInvoiceHandler,
+    ListInvoicesHandler listInvoicesHandler)
     : ApiController
 {
     // No <param> for cancellationToken: .NET 10 shows its text as the request body's description
@@ -130,6 +133,46 @@ public sealed class InvoicesController(
         }
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Lists invoices newest first, one page at a time, optionally filtered by status or customer.
+    /// </summary>
+    /// <param name="request">The page size, where the page starts, and the filters.</param>
+    /// <param name="cancellationToken">A token to cancel the request.</param>
+    /// <response code="200">The invoices on the page, the total that match, and the link to the next page.</response>
+    /// <response code="400">The request is invalid. The problems are listed for each field.</response>
+    /// <response code="401">There is no access token, or it is invalid or expired.</response>
+    /// <response code="403">The token doesn't have the InvoiceTracker.Read or InvoiceTracker.ReadWrite role.</response>
+    [HttpGet]
+    [ProducesResponseType<PagedResponse<InvoiceSummaryResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    [Authorize(Policy = Policies.CanRead)]
+    public async Task<ActionResult<PagedResponse<InvoiceSummaryResponse>>> ListInvoices(
+        [FromQuery] ListInvoicesRequest request, CancellationToken cancellationToken)
+    {
+        var result = await listInvoicesHandler.HandleAsync(request.ToQuery(), cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return Problem(result.Error!);
+        }
+
+        var page = result.Value;
+        var nextOffset = request.Offset + request.Limit;
+        var nextLink = nextOffset < page.TotalCount
+            ? Url.Action(nameof(ListInvoices), new
+            {
+                limit = request.Limit,
+                offset = nextOffset,
+                status = request.Status,
+                customerId = request.CustomerId
+            })
+            : null;
+
+        return Ok(new PagedResponse<InvoiceSummaryResponse>(page.Items, page.TotalCount, nextLink));
     }
 
     /// <summary>

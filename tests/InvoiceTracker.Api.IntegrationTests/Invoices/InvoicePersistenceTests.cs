@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace InvoiceTracker.Api.IntegrationTests.Invoices;
 
-public sealed class InvoicePersistenceTests(InvoiceTrackerApiFactory factory)
+public sealed class InvoicePersistenceTests(InvoiceTrackerApiFactory factory) : DatabaseTestBase(factory)
 {
     private const string ValidCustomerName = "Test Customer";
 
@@ -42,7 +42,7 @@ public sealed class InvoicePersistenceTests(InvoiceTrackerApiFactory factory)
         var unitPrice = new Money(37m, Currency);
         int customerId;
         int invoiceId;
-        await using (var arrangeScope = factory.Services.CreateAsyncScope())
+        await using (var arrangeScope = Factory.Services.CreateAsyncScope())
         {
             var invoiceRepository = arrangeScope.ServiceProvider.GetRequiredService<IInvoiceRepository>();
             customerId = await AddCustomerAsync(arrangeScope.ServiceProvider);
@@ -54,7 +54,7 @@ public sealed class InvoicePersistenceTests(InvoiceTrackerApiFactory factory)
             invoiceId = invoice.Id;
         }
 
-        await using var actScope = factory.Services.CreateAsyncScope();
+        await using var actScope = Factory.Services.CreateAsyncScope();
         var actRepository = actScope.ServiceProvider.GetRequiredService<IInvoiceRepository>();
 
         // Act
@@ -81,7 +81,7 @@ public sealed class InvoicePersistenceTests(InvoiceTrackerApiFactory factory)
     public async Task SaveChangesAsync_ThrowsDbUpdateException_WhenInvoiceNumberIsAlreadyUsed()
     {
         // Arrange
-        await using var scope = factory.Services.CreateAsyncScope();
+        await using var scope = Factory.Services.CreateAsyncScope();
         var invoiceRepository = scope.ServiceProvider.GetRequiredService<IInvoiceRepository>();
         var customerId = await AddCustomerAsync(scope.ServiceProvider);
         var firstInvoice = Invoice.Create(customerId, Currency, MinorUnits);
@@ -106,7 +106,7 @@ public sealed class InvoicePersistenceTests(InvoiceTrackerApiFactory factory)
     public async Task SaveChangesAsync_SavesBoth_WhenTwoDraftsHaveNoNumber()
     {
         // Arrange
-        await using var scope = factory.Services.CreateAsyncScope();
+        await using var scope = Factory.Services.CreateAsyncScope();
         var invoiceRepository = scope.ServiceProvider.GetRequiredService<IInvoiceRepository>();
         var customerId = await AddCustomerAsync(scope.ServiceProvider);
         var firstDraft = Invoice.Create(customerId, Currency, MinorUnits);
@@ -126,7 +126,7 @@ public sealed class InvoicePersistenceTests(InvoiceTrackerApiFactory factory)
     public async Task SaveChangesAsync_ThrowsDbUpdateException_WhenCurrencyIsNotSupported()
     {
         // Arrange
-        await using var scope = factory.Services.CreateAsyncScope();
+        await using var scope = Factory.Services.CreateAsyncScope();
         var invoiceRepository = scope.ServiceProvider.GetRequiredService<IInvoiceRepository>();
         var customerId = await AddCustomerAsync(scope.ServiceProvider);
         invoiceRepository.Add(Invoice.Create(customerId, UnsupportedCurrency, MinorUnits));

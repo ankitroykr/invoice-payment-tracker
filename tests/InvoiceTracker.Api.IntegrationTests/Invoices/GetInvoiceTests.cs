@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceTracker.Api.IntegrationTests.Invoices;
 
-public sealed class GetInvoiceTests(InvoiceTrackerApiFactory factory)
+public sealed class GetInvoiceTests(InvoiceTrackerApiFactory factory) : DatabaseTestBase(factory)
 {
     private const int InvoiceIdThatDoesNotExist = int.MaxValue;
 
@@ -16,7 +16,7 @@ public sealed class GetInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task GetInvoice_ReturnsProblemDetails404_WhenInvoiceDoesNotExist()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.Read);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.Read);
 
         // Act
         var response = await client.GetAsync($"api/invoices/{InvoiceIdThatDoesNotExist}",

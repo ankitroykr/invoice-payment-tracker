@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceTracker.Api.IntegrationTests.Invoices;
 
-public sealed class CreateInvoiceTests(InvoiceTrackerApiFactory factory)
+public sealed class CreateInvoiceTests(InvoiceTrackerApiFactory factory) : DatabaseTestBase(factory)
 {
     private const string Currency = "GBP";
 
@@ -22,7 +22,7 @@ public sealed class CreateInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostInvoice_Returns201WithNewInvoiceLocation_WhenRequestIsValid()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
         var customerId = await client.CreateCustomerAsync();
 
         // Act
@@ -61,7 +61,7 @@ public sealed class CreateInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostInvoice_ReturnsProblemDetails422_WhenCustomerDoesNotExist()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
 
         // Act
         var response = await client.PostAsJsonAsync("api/invoices",
@@ -88,7 +88,7 @@ public sealed class CreateInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostInvoice_ReturnsProblemDetails422_WhenCurrencyIsNotSupported()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
         var customerId = await client.CreateCustomerAsync();
 
         // Act
@@ -113,7 +113,7 @@ public sealed class CreateInvoiceTests(InvoiceTrackerApiFactory factory)
     public async Task PostInvoice_ReturnsValidationProblem400_WhenInvoiceHasNoLines()
     {
         // Arrange
-        var client = factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
         var customerId = await client.CreateCustomerAsync();
 
         // Act

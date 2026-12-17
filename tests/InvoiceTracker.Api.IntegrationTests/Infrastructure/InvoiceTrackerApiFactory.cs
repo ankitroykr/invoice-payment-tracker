@@ -8,12 +8,15 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+
+using Respawn;
 
 using Serilog.Core;
 
@@ -28,6 +31,7 @@ public sealed class InvoiceTrackerApiFactory : WebApplicationFactory<Program>, I
 {
     private readonly MsSqlContainer _msSqlContainer =
         new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04")
+            .WithDatabase("InvoiceTrackerTests")
             .Build();
 
     private const string TestIssuer = "https://invoicetracker.tests";
@@ -38,6 +42,8 @@ public sealed class InvoiceTrackerApiFactory : WebApplicationFactory<Program>, I
 
     private readonly SymmetricSecurityKey _signingKey = new(RandomNumberGenerator.GetBytes(64));
 
+    private Respawner _respawner = null!;
+
     public InMemoryLogSink LogSink { get; } = new();
 
     public async ValueTask InitializeAsync()
@@ -47,6 +53,23 @@ public sealed class InvoiceTrackerApiFactory : WebApplicationFactory<Program>, I
         await using var scope = Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<InvoiceTrackerDbContext>();
         await dbContext.Database.MigrateAsync(TestContext.Current.CancellationToken);
+
+        await using var connection = new SqlConnection(_msSqlContainer.GetConnectionString());
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
+        {
+            TablesToIgnore = ["__EFMigrationsHistory", "Currencies"]
+        });
+    }
+
+    /// <summary>
+    /// Deletes the rows tests have added, keeping the seeded currencies and the migrations history.
+    /// </summary>
+    public async Task ResetDatabaseAsync()
+    {
+        await using var connection = new SqlConnection(_msSqlContainer.GetConnectionString());
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await _respawner.ResetAsync(connection);
     }
 
     protected override IHost CreateHost(IHostBuilder builder)

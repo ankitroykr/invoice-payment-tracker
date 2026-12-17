@@ -130,6 +130,19 @@ POST {{invoiceLocation}}/void
 Authorization: Bearer {{writeToken}}
 Accept: application/json
 
+### List invoices
+# 200 with the newest 25 invoices, the total that match, and nextLink, which is null on the last page.
+GET {{baseUrl}}/api/invoices
+Authorization: Bearer {{readToken}}
+Accept: application/json
+
+### List the customer's issued invoices
+# Run "Create a customer" first, as it sets customerId. The status matches in any letter case.
+# nextLink keeps limit, status and customerId.
+GET {{baseUrl}}/api/invoices?limit=10&status=issued&customerId={{customerId}}
+Authorization: Bearer {{readToken}}
+Accept: application/json
+
 ### Create an invoice with an unsupported currency
 # 422 Problem Details: a business rule (Invoice.CurrencyNotSupported), as XYZ is a valid code format but not a supported currency.
 POST {{baseUrl}}/api/invoices
@@ -157,3 +170,9 @@ Content-Type: application/json
   "currency": "",
   "lines": []
 }
+
+### List invoices with invalid paging and filters
+# 400 ValidationProblemDetails, with errors for Limit, Offset and Status.
+GET {{baseUrl}}/api/invoices?limit=101&offset=-1&status=sent
+Authorization: Bearer {{readToken}}
+Accept: application/json

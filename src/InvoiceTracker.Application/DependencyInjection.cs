@@ -3,6 +3,7 @@ using FluentValidation;
 using InvoiceTracker.Application.Customers.CreateCustomer;
 using InvoiceTracker.Application.Invoices.CreateInvoice;
 using InvoiceTracker.Application.Invoices.IssueInvoice;
+using InvoiceTracker.Application.Invoices.ListInvoices;
 using InvoiceTracker.Application.Invoices.VoidInvoice;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,7 @@ namespace InvoiceTracker.Application;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers the validators and command handlers, all with a scoped lifetime.
+    /// Registers the validators and handlers, all with a scoped lifetime.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, for chaining.</returns>
@@ -30,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<IssueInvoiceHandler>();
 
         services.AddScoped<VoidInvoiceHandler>();
+
+        services.AddScoped<ListInvoicesHandler>();
 
         return services;
     }

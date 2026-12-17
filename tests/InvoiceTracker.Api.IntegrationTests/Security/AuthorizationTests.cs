@@ -14,6 +14,7 @@ public sealed class AuthorizationTests(InvoiceTrackerApiFactory factory)
         { "GET", $"api/customers/{IdThatDoesNotExist}", [] },
         { "POST", "api/customers", [] },
         { "POST", "api/customers", [AppRoles.Read] },
+        { "GET", "api/invoices", [] },
         { "GET", $"api/invoices/{IdThatDoesNotExist}", [] },
         { "POST", "api/invoices", [] },
         { "POST", "api/invoices", [AppRoles.Read] },

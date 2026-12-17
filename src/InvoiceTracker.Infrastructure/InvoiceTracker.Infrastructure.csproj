@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.13" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.0" />
     <!--
       Overrides the vulnerable System.Security.Cryptography.Pkcs 9.0.11 pulled in transitively by
@@ -16,7 +16,7 @@
       Remove once EF Core depends on a SqlClient release with a patched Pkcs
       (SqlClient 6.1.8 is planned): https://github.com/dotnet/SqlClient/issues/4843
     -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

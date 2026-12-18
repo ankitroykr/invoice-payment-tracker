@@ -8,6 +8,7 @@ public sealed class OpenApiDocumentTests(InvoiceTrackerApiFactory factory)
 {
     [Theory]
     [InlineData("/api/customers", "post", new[] { "201", "400", "401", "403" })]
+    [InlineData("/api/customers", "get", new[] { "200", "400", "401", "403" })]
     [InlineData("/api/customers/{id}", "get", new[] { "200", "401", "403", "404" })]
     [InlineData("/api/invoices", "post", new[] { "201", "400", "401", "403", "422" })]
     [InlineData("/api/invoices", "get", new[] { "200", "400", "401", "403" })]
@@ -53,6 +54,7 @@ public sealed class OpenApiDocumentTests(InvoiceTrackerApiFactory factory)
 
     [Theory]
     [InlineData("/api/customers", "post")]
+    [InlineData("/api/customers", "get")]
     [InlineData("/api/customers/{id}", "get")]
     [InlineData("/api/invoices", "post")]
     [InlineData("/api/invoices", "get")]

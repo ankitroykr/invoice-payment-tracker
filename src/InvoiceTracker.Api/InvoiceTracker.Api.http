@@ -48,6 +48,18 @@ GET {{customerLocation}}
 Authorization: Bearer {{readToken}}
 Accept: application/json
 
+### List customers
+# 200 with the newest 25 customers, the total count, and nextLink, which is null on the last page.
+GET {{baseUrl}}/api/customers
+Authorization: Bearer {{readToken}}
+Accept: application/json
+
+### List customers with invalid paging
+# 400 ValidationProblemDetails, with errors for Limit and Offset.
+GET {{baseUrl}}/api/customers?limit=101&offset=-1
+Authorization: Bearer {{readToken}}
+Accept: application/json
+
 ### Get a customer without a token
 # 401 with a WWW-Authenticate: Bearer header, as the request has no token.
 GET {{baseUrl}}/api/customers/1

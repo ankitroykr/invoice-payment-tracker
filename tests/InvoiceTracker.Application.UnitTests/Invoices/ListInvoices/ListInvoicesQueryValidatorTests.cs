@@ -8,6 +8,8 @@ public sealed class ListInvoicesQueryValidatorTests
 {
     private const int InvalidOffset = -1;
 
+    private const int MaximumOffset = int.MaxValue - 100;
+
     private const int ValidLimit = 25;
 
     private const int ValidOffset = 0;
@@ -47,6 +49,32 @@ public sealed class ListInvoicesQueryValidatorTests
     {
         // Arrange
         var query = new ListInvoicesQuery(ValidLimit, InvalidOffset, Status: null, CustomerId: null);
+
+        // Act
+        var result = _validator.TestValidate(query);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(q => q.Offset);
+    }
+
+    [Fact]
+    public void Validate_HasNoErrors_WhenOffsetIsAtMaximum()
+    {
+        // Arrange
+        var query = new ListInvoicesQuery(ValidLimit, MaximumOffset, Status: null, CustomerId: null);
+
+        // Act
+        var result = _validator.TestValidate(query);
+
+        // Assert
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Validate_HasOffsetError_WhenOffsetIsTooLarge()
+    {
+        // Arrange
+        var query = new ListInvoicesQuery(ValidLimit, MaximumOffset + 1, Status: null, CustomerId: null);
 
         // Act
         var result = _validator.TestValidate(query);

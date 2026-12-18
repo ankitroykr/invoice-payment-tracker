@@ -1,6 +1,7 @@
 using FluentValidation;
 
 using InvoiceTracker.Application.Customers.CreateCustomer;
+using InvoiceTracker.Application.Customers.ListCustomers;
 using InvoiceTracker.Application.Invoices.CreateInvoice;
 using InvoiceTracker.Application.Invoices.IssueInvoice;
 using InvoiceTracker.Application.Invoices.ListInvoices;
@@ -25,6 +26,8 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
 
         services.AddScoped<CreateCustomerHandler>();
+
+        services.AddScoped<ListCustomersHandler>();
 
         services.AddScoped<CreateInvoiceHandler>();
 

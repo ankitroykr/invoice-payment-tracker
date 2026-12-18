@@ -202,6 +202,7 @@ The document describes the bearer token, so Scalar shows an authentication box. 
 | Endpoint | Purpose |
 |---|---|
 | `POST /api/customers` | Creates a customer from a name and an email address. Returns `201` with a `Location` header pointing at the new customer and no body, or `400` with the problems for each field. |
+| `GET /api/customers` | Returns customers newest first, one page at a time, as `items`, `totalCount` and `nextLink`. `limit` is 1 to 100 and defaults to 25, and `offset` defaults to 0. `nextLink` is `null` on the last page. Returns `400` with the problems for each field. |
 | `GET /api/customers/{id}` | Returns the customer's ID, name and email address, or `404` when there is no customer with that ID. |
 
 ### Invoices

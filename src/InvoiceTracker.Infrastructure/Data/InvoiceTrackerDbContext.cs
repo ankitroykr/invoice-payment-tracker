@@ -19,6 +19,8 @@ public class InvoiceTrackerDbContext(DbContextOptions<InvoiceTrackerDbContext> o
     public override async Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default)
     {
+        MarkInvoicesWithNewPaymentsAsModified();
+
         try
         {
             return await base.SaveChangesAsync(cancellationToken);
@@ -32,5 +34,19 @@ public class InvoiceTrackerDbContext(DbContextOptions<InvoiceTrackerDbContext> o
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(InvoiceTrackerDbContext).Assembly);
+    }
+
+    // A part payment can leave the invoice row unchanged, and EF Core only checks RowVersion on rows it updates.
+    // Updating the invoice with every new payment stops two payments from both using the same balance.
+    private void MarkInvoicesWithNewPaymentsAsModified()
+    {
+        var invoices = ChangeTracker.Entries<Invoice>()
+            .Where(entry => entry.State == EntityState.Unchanged
+                            && entry.Entity.Payments.Any(payment => payment.Id == 0));
+
+        foreach (var invoice in invoices)
+        {
+            invoice.Property(i => i.Status).IsModified = true;
+        }
     }
 }

@@ -22,7 +22,7 @@ public sealed record InvoiceSummaryResponse(
     decimal Total)
 {
     /// <summary>
-    /// The remaining amount owed.
+    /// The remaining amount owed. It is 0 when the invoice is void.
     /// </summary>
     public decimal Balance { get; init; }
 }

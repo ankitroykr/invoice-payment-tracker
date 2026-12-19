@@ -39,6 +39,7 @@ public sealed class VoidInvoiceTests(InvoiceTrackerApiFactory factory) : Databas
             TestContext.Current.CancellationToken);
         Assert.NotNull(invoice);
         Assert.Equal("Void", invoice.Status);
+        Assert.Equal(0m, invoice.Balance);
     }
 
     [Fact]

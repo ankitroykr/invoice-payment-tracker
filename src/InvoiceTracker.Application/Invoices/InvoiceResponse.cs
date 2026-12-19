@@ -24,7 +24,7 @@ public sealed record InvoiceResponse(
     IReadOnlyList<InvoiceLineResponse> Lines)
 {
     /// <summary>
-    /// The remaining amount owed.
+    /// The remaining amount owed. It is 0 when the invoice is void.
     /// </summary>
     public decimal Balance { get; init; }
 }

@@ -25,6 +25,7 @@ public sealed class VoidInvoiceHandler(
     /// <returns>
     /// A successful result, a validation error with field errors when the command is invalid,
     /// <see cref="InvoiceErrors.NotFound"/> when the invoice doesn't exist,
+    /// <see cref="InvoiceErrors.HasPayments"/> when a payment has been recorded against it,
     /// <see cref="InvoiceErrors.NotIssued"/> when it is still a draft or already void,
     /// or <see cref="InvoiceErrors.ConcurrentChange"/> when another request changed it first.
     /// </returns>

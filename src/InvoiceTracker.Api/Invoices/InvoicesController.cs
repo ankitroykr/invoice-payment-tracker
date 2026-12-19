@@ -115,7 +115,7 @@ public sealed class InvoicesController(
     /// <response code="403">The token doesn't have the InvoiceTracker.ReadWrite role.</response>
     /// <response code="404">There is no invoice with that identifier.</response>
     /// <response code="409">Another request changed the invoice first.</response>
-    /// <response code="422">The invoice isn't issued: it is still a draft, or it is already void.</response>
+    /// <response code="422">The invoice is still a draft, is already void, or has payments.</response>
     [HttpPost("{id:int}/void")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]

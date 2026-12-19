@@ -134,8 +134,21 @@ Content-Type: application/json
   "dueDate": "{{dueDate}}"
 }
 
+### Record a payment on the invoice just created
+# 200 with the remaining balance. Run "Issue the invoice just created" first.
+# Each run records another payment, until the amount is more than the balance, which gives 422.
+# Run "Get the invoice just created" after it to see the status and the balance.
+POST {{invoiceLocation}}/payments
+Authorization: Bearer {{writeToken}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "amount": 100
+}
+
 ### Void the invoice just created
-# 204 with no body. Run "Issue the invoice just created" first.
+# 204 with no body. Run "Issue the invoice just created" first. An invoice with payments gives 422.
 # Running it twice gives 422, as the invoice is already void.
 # Run "Get the invoice just created" after it to see the status.
 POST {{invoiceLocation}}/void

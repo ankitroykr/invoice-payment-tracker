@@ -23,6 +23,8 @@ public sealed class AuthorizationTests(InvoiceTrackerApiFactory factory)
         { "POST", $"api/invoices/{IdThatDoesNotExist}/issue", [AppRoles.Read] },
         { "POST", $"api/invoices/{IdThatDoesNotExist}/void", [] },
         { "POST", $"api/invoices/{IdThatDoesNotExist}/void", [AppRoles.Read] },
+        { "POST", $"api/invoices/{IdThatDoesNotExist}/payments", [] },
+        { "POST", $"api/invoices/{IdThatDoesNotExist}/payments", [AppRoles.Read] },
     };
 
     [Theory]

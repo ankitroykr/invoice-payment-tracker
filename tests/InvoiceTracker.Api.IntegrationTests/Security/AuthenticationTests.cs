@@ -18,6 +18,7 @@ public sealed class AuthenticationTests(InvoiceTrackerApiFactory factory)
         { "GET", $"api/customers/{CustomerIdThatDoesNotExist}" },
         { "POST", "api/invoices" },
         { "GET", $"api/invoices/{CustomerIdThatDoesNotExist}" },
+        { "POST", $"api/invoices/{CustomerIdThatDoesNotExist}/payments" },
     };
 
     [Theory]

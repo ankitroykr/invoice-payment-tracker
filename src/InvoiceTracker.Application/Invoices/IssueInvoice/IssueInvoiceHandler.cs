@@ -30,7 +30,8 @@ public sealed class IssueInvoiceHandler(
     /// A successful result, a validation error with field errors when the command is invalid,
     /// <see cref="InvoiceErrors.NotFound"/> when the invoice doesn't exist,
     /// <see cref="InvoiceErrors.NotDraft"/> when it is no longer a draft,
-    /// or <see cref="InvoiceErrors.NoLines"/> when it has no lines.
+    /// <see cref="InvoiceErrors.NoLines"/> when it has no lines,
+    /// or <see cref="InvoiceErrors.ConcurrentChange"/> when another request changed it first.
     /// </returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public async Task<Result> HandleAsync(IssueInvoiceCommand command, CancellationToken cancellationToken = default)
@@ -66,8 +67,6 @@ public sealed class IssueInvoiceHandler(
             return result;
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return Result.Success();
+        return await unitOfWork.TrySaveChangesAsync(InvoiceErrors.ConcurrentChange, cancellationToken);
     }
 }

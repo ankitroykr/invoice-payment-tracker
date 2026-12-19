@@ -51,6 +51,12 @@ public static class InvoiceErrors
         Error.BusinessRule("Invoice.CurrencyNotSupported", "The currency for this invoice is not supported.");
 
     /// <summary>
+    /// Another request changed the invoice after it was loaded, so the action was not saved.
+    /// </summary>
+    public static readonly Error ConcurrentChange =
+        Error.Conflict("Invoice.ConcurrentChange", "The invoice was changed by another request. Try again.");
+
+    /// <summary>
     /// No invoice has the given identifier, so the action cannot go ahead.
     /// </summary>
     public static readonly Error NotFound = Error.NotFound("Invoice.NotFound", "The invoice was not found.");

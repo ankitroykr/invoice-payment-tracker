@@ -3,6 +3,7 @@ using InvoiceTracker.Domain.Common;
 using InvoiceTracker.Domain.Invoices;
 
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace InvoiceTracker.Application.UnitTests.Invoices.RecordPayment;
 
@@ -184,6 +185,25 @@ public sealed class RecordPaymentHandlerTests
         Assert.Equal(ErrorType.Validation, result.Error.Type);
         await _invoiceRepository.DidNotReceive().GetByIdAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task HandleAsync_ReturnsConcurrentChange_WhenInvoiceWasChangedByAnotherRequest()
+    {
+        // Arrange
+        var invoice = CreateIssuedInvoice();
+
+        _invoiceRepository.GetByIdAsync(InvoiceId, Arg.Any<CancellationToken>())
+            .Returns(invoice);
+        _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ConcurrencyException(new InvalidOperationException()));
+
+        // Act
+        var result = await _handler.HandleAsync(new RecordPaymentCommand(InvoiceId, PartialAmount),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(InvoiceErrors.ConcurrentChange, result.Error);
     }
 
     private static Invoice CreateDraftInvoice()

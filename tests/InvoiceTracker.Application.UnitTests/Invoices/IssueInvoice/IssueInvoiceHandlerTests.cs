@@ -6,6 +6,7 @@ using InvoiceTracker.Domain.Invoices;
 using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace InvoiceTracker.Application.UnitTests.Invoices.IssueInvoice;
 
@@ -133,6 +134,27 @@ public sealed class IssueInvoiceHandlerTests
         // Assert
         Assert.Equal(ErrorType.Validation, result.Error?.Type);
         await _invoiceNumberCounter.DidNotReceive().GetNextSequenceAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task HandleAsync_ReturnsConcurrentChange_WhenInvoiceWasChangedByAnotherRequest()
+    {
+        // Arrange
+        var invoice = CreateDraftInvoice();
+
+        _invoiceRepository.GetByIdAsync(InvoiceId, Arg.Any<CancellationToken>())
+            .Returns(invoice);
+        _invoiceNumberCounter.GetNextSequenceAsync(2026, Arg.Any<CancellationToken>())
+            .Returns(5);
+        _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ConcurrencyException(new InvalidOperationException()));
+
+        // Act
+        var result = await _handler.HandleAsync(new IssueInvoiceCommand(InvoiceId, new DateOnly(2026, 11, 14)),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(InvoiceErrors.ConcurrentChange, result.Error);
     }
 
     private static Invoice CreateDraftInvoice()

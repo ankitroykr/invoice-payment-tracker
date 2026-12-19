@@ -77,6 +77,7 @@ public sealed class InvoicesController(
     /// <response code="401">There is no access token, or it is invalid or expired.</response>
     /// <response code="403">The token doesn't have the InvoiceTracker.ReadWrite role.</response>
     /// <response code="404">There is no invoice with that identifier.</response>
+    /// <response code="409">Another request changed the invoice first.</response>
     /// <response code="422">The invoice isn't a draft, or it has no lines.</response>
     [HttpPost("{id:int}/issue")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -84,6 +85,7 @@ public sealed class InvoicesController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [Authorize(Policy = Policies.CanWrite)]
     public async Task<ActionResult> IssueInvoice(int id, IssueInvoiceRequest request,
@@ -112,6 +114,7 @@ public sealed class InvoicesController(
     /// <response code="401">There is no access token, or it is invalid or expired.</response>
     /// <response code="403">The token doesn't have the InvoiceTracker.ReadWrite role.</response>
     /// <response code="404">There is no invoice with that identifier.</response>
+    /// <response code="409">Another request changed the invoice first.</response>
     /// <response code="422">The invoice isn't issued: it is still a draft, or it is already void.</response>
     [HttpPost("{id:int}/void")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -119,6 +122,7 @@ public sealed class InvoicesController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     [Authorize(Policy = Policies.CanWrite)]
     public async Task<ActionResult> VoidInvoice(int id, CancellationToken cancellationToken)

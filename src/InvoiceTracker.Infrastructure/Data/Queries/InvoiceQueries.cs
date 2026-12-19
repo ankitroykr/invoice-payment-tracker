@@ -16,6 +16,7 @@ public sealed class InvoiceQueries(InvoiceTrackerDbContext dbContext) : IInvoice
         var invoice = await dbContext.Invoices
             .AsNoTracking()
             .Include(i => i.Lines)
+            .Include(i => i.Payments)
             .SingleOrDefaultAsync(i => i.Id == id, cancellationToken);
 
         return invoice is null ? null : MapToResponse(invoice);
@@ -55,7 +56,8 @@ public sealed class InvoiceQueries(InvoiceTrackerDbContext dbContext) : IInvoice
                 i.CurrencyMinorUnits,
                 i.IssueDate,
                 i.DueDate,
-                Total = i.Lines.Sum(l => l.Total)
+                Total = i.Lines.Sum(l => l.Total),
+                Paid = i.Payments.Sum(p => p.Amount)
             })
             .ToListAsync(cancellationToken);
 
@@ -68,7 +70,10 @@ public sealed class InvoiceQueries(InvoiceTrackerDbContext dbContext) : IInvoice
                 row.Currency,
                 row.IssueDate,
                 row.DueDate,
-                Math.Round(row.Total, row.CurrencyMinorUnits)))
+                Math.Round(row.Total, row.CurrencyMinorUnits))
+            {
+                Balance = Math.Round(row.Total - row.Paid, row.CurrencyMinorUnits)
+            })
             .ToList();
 
         return new Page<InvoiceSummaryResponse>(items, totalCount);
@@ -95,6 +100,6 @@ public sealed class InvoiceQueries(InvoiceTrackerDbContext dbContext) : IInvoice
                     invoiceLine.Quantity,
                     invoiceLine.UnitPrice,
                     Math.Round(invoiceLine.Total, minorUnits)))
-            ]);
+            ]) { Balance = invoice.Balance.Round(minorUnits).Amount };
     }
 }

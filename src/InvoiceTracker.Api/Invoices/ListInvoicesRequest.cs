@@ -18,7 +18,7 @@ public sealed class ListInvoicesRequest
     public int Offset { get; init; }
 
     /// <summary>
-    /// Only invoices with this status: Draft, Issued, Paid or Void, in any letter case.
+    /// Only invoices with this status: Draft, Issued, PartiallyPaid, Paid or Void, in any letter case.
     /// </summary>
     public string? Status { get; init; }
 

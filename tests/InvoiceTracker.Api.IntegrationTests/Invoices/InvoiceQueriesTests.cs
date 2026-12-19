@@ -38,7 +38,10 @@ public sealed class InvoiceQueriesTests(InvoiceTrackerApiFactory factory) : Data
         var invoice = Assert.Single(page.Items);
         Assert.Equal(
             new InvoiceSummaryResponse(invoiceId, customerId, "INV-2026-0001", "Issued", Currency, IssueDate,
-                DueDate, 277.50m),
+                DueDate, 277.50m)
+            {
+                Balance = 277.50m
+            },
             invoice);
         Assert.Equal(1, page.TotalCount);
     }

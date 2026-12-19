@@ -21,10 +21,29 @@ public static class InvoiceErrors
         Error.BusinessRule("Invoice.NoLines", "An invoice needs at least one line before it can be issued.");
 
     /// <summary>
-    /// The invoice has not been issued, so it cannot be voided.
+    /// The invoice is a draft or already void, so it cannot be voided.
     /// </summary>
     public static readonly Error NotIssued =
         Error.BusinessRule("Invoice.NotIssued", "Only an issued invoice can be voided.");
+
+    /// <summary>
+    /// The invoice has payments recorded against it, so it cannot be voided.
+    /// </summary>
+    public static readonly Error HasPayments =
+        Error.BusinessRule("Invoice.HasPayments", "An invoice with payments cannot be voided.");
+
+    /// <summary>
+    /// The invoice is a draft or void, so it cannot take payments.
+    /// </summary>
+    public static readonly Error NotPayable =
+        Error.BusinessRule("Invoice.NotPayable", "Payments can only be recorded against an issued invoice.");
+
+    /// <summary>
+    /// The payment has more decimal places than the invoice's currency uses.
+    /// </summary>
+    public static readonly Error PaymentTooPrecise =
+        Error.BusinessRule("Invoice.PaymentTooPrecise",
+            "The payment has too many decimal places for the invoice currency.");
 
     /// <summary>
     /// The payment would make the total payments greater than the invoice total.

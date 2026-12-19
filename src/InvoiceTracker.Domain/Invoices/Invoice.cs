@@ -72,9 +72,11 @@ public sealed class Invoice : IAggregateRoot
     public Money Total => new(_lines.Sum(invoiceLine => invoiceLine.Total), Currency);
 
     /// <summary>
-    /// The remaining amount owed, after all recorded payments.
+    /// The remaining amount owed, after all recorded payments. It is 0 when the invoice is void.
     /// </summary>
-    public Money Balance => Total - new Money(_payments.Sum(payment => payment.Amount), Currency);
+    public Money Balance => Status == InvoiceStatus.Void
+        ? new Money(0m, Currency)
+        : Total - new Money(_payments.Sum(payment => payment.Amount), Currency);
 
     private Invoice(int customerId, string currency, int currencyMinorUnits)
     {
@@ -185,10 +187,16 @@ public sealed class Invoice : IAggregateRoot
     /// Cancels an issued invoice and moves it to <see cref="InvoiceStatus.Void"/>, so nothing is owed on it.
     /// </summary>
     /// <returns>
-    /// A success, or a failure with <see cref="InvoiceErrors.NotIssued"/> when the invoice has not been issued.
+    /// A success, or a failure with <see cref="InvoiceErrors.HasPayments"/> when a payment has been recorded,
+    /// or <see cref="InvoiceErrors.NotIssued"/> when the invoice is a draft or already void.
     /// </returns>
     public Result Void()
     {
+        if (_payments.Count > 0)
+        {
+            return Result.Failure(InvoiceErrors.HasPayments);
+        }
+
         if (Status != InvoiceStatus.Issued)
         {
             return Result.Failure(InvoiceErrors.NotIssued);
@@ -204,8 +212,9 @@ public sealed class Invoice : IAggregateRoot
     /// </summary>
     /// <param name="payment">The positive payment amount in the invoice's currency.</param>
     /// <returns>
-    /// A success, or a failure with <see cref="InvoiceErrors.NotIssued"/>,
-    /// <see cref="InvoiceErrors.AlreadyPaid"/> or <see cref="InvoiceErrors.Overpayment"/>.
+    /// A success, or a failure with <see cref="InvoiceErrors.NotPayable"/>,
+    /// <see cref="InvoiceErrors.AlreadyPaid"/>, <see cref="InvoiceErrors.PaymentTooPrecise"/>
+    /// or <see cref="InvoiceErrors.Overpayment"/>.
     /// </returns>
     /// <exception cref="ArgumentNullException">The payment is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The payment amount is 0 or less.</exception>
@@ -224,12 +233,17 @@ public sealed class Invoice : IAggregateRoot
 
         if (Status == InvoiceStatus.Draft || Status == InvoiceStatus.Void)
         {
-            return Result.Failure(InvoiceErrors.NotIssued);
+            return Result.Failure(InvoiceErrors.NotPayable);
         }
 
         if (Status == InvoiceStatus.Paid)
         {
             return Result.Failure(InvoiceErrors.AlreadyPaid);
+        }
+
+        if (payment != payment.Round(CurrencyMinorUnits))
+        {
+            return Result.Failure(InvoiceErrors.PaymentTooPrecise);
         }
 
         if (payment.Amount > Balance.Amount)

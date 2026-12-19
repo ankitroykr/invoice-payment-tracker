@@ -108,6 +108,31 @@ public sealed class InvoiceQueriesTests(InvoiceTrackerApiFactory factory) : Data
         Assert.Equal(1, page.TotalCount);
     }
 
+    [Fact]
+    public async Task ListInvoicesAsync_ReturnsZeroBalance_WhenInvoiceIsVoid()
+    {
+        // Arrange
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var customerId = await AddCustomerAsync(scope.ServiceProvider, "Contoso Coffee", "accounts@contoso.example");
+        var invoiceId = await AddInvoiceAsync(scope.ServiceProvider, customerId, issueSequence: 1);
+        var invoiceRepository = scope.ServiceProvider.GetRequiredService<IInvoiceRepository>();
+        var voidInvoice = await invoiceRepository.GetByIdAsync(invoiceId, TestContext.Current.CancellationToken);
+        Assert.NotNull(voidInvoice);
+        voidInvoice.Void();
+        await invoiceRepository.UnitOfWork.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var invoiceQueries = scope.ServiceProvider.GetRequiredService<IInvoiceQueries>();
+        var query = new ListInvoicesQuery(Limit, 0, Status: null, CustomerId: null);
+
+        // Act
+        var page = await invoiceQueries.ListInvoicesAsync(query, TestContext.Current.CancellationToken);
+
+        // Assert
+        var invoice = Assert.Single(page.Items);
+        Assert.Equal("Void", invoice.Status);
+        Assert.Equal(277.50m, invoice.Total);
+        Assert.Equal(0m, invoice.Balance);
+    }
+
     private static async Task<int> AddCustomerAsync(IServiceProvider serviceProvider, string name, string email)
     {
         var customerRepository = serviceProvider.GetRequiredService<ICustomerRepository>();

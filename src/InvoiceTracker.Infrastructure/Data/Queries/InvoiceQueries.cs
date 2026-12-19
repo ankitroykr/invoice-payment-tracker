@@ -72,7 +72,10 @@ public sealed class InvoiceQueries(InvoiceTrackerDbContext dbContext) : IInvoice
                 row.DueDate,
                 Math.Round(row.Total, row.CurrencyMinorUnits))
             {
-                Balance = Math.Round(row.Total - row.Paid, row.CurrencyMinorUnits)
+                // The same rule as Invoice.Balance: nothing is owed on a void invoice.
+                Balance = row.Status == InvoiceStatus.Void
+                    ? 0m
+                    : Math.Round(row.Total - row.Paid, row.CurrencyMinorUnits)
             })
             .ToList();
 

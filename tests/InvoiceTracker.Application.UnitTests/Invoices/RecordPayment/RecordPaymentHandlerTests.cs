@@ -120,7 +120,7 @@ public sealed class RecordPaymentHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_ReturnsNotIssued_WhenInvoiceIsStillDraft()
+    public async Task HandleAsync_ReturnsNotPayable_WhenInvoiceIsStillDraft()
     {
         // Arrange
         var invoice = CreateDraftInvoice();
@@ -133,12 +133,12 @@ public sealed class RecordPaymentHandlerTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(InvoiceErrors.NotIssued, result.Error);
+        Assert.Equal(InvoiceErrors.NotPayable, result.Error);
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task HandleAsync_ReturnsNotIssued_WhenInvoiceIsVoid()
+    public async Task HandleAsync_ReturnsNotPayable_WhenInvoiceIsVoid()
     {
         // Arrange
         var invoice = CreateVoidInvoice();
@@ -151,7 +151,7 @@ public sealed class RecordPaymentHandlerTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(InvoiceErrors.NotIssued, result.Error);
+        Assert.Equal(InvoiceErrors.NotPayable, result.Error);
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

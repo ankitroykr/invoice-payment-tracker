@@ -262,6 +262,25 @@ public sealed class InvoiceTests
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(InvoiceStatus.Void, invoice.Status);
+        Assert.Equal(new Money(0m, Currency), invoice.Balance);
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(285)]
+    public void Void_ReturnsHasPayments_WhenInvoiceIsPartiallyOrFullyPaid(int paidAmount)
+    {
+        // Arrange
+        var invoice = CreateIssuedInvoice();
+        invoice.RecordPayment(new Money(paidAmount, Currency));
+        var statusBeforeVoid = invoice.Status;
+
+        // Act
+        var result = invoice.Void();
+
+        // Assert
+        Assert.Equal(InvoiceErrors.HasPayments, result.Error);
+        Assert.Equal(statusBeforeVoid, invoice.Status);
     }
 
     [Fact]
@@ -358,7 +377,7 @@ public sealed class InvoiceTests
     }
 
     [Fact]
-    public void RecordPayment_ReturnsNotIssued_WhenInvoiceIsDraft()
+    public void RecordPayment_ReturnsNotPayable_WhenInvoiceIsDraft()
     {
         // Arrange
         var invoice = CreateDraftWithLine();
@@ -368,7 +387,53 @@ public sealed class InvoiceTests
 
         // Assert
         Assert.True(result.IsFailure);
-        Assert.Equal(InvoiceErrors.NotIssued, result.Error);
+        Assert.Equal(InvoiceErrors.NotPayable, result.Error);
+    }
+
+    [Fact]
+    public void RecordPayment_ReturnsNotPayable_WhenInvoiceIsVoid()
+    {
+        // Arrange
+        var invoice = CreateIssuedInvoice();
+        invoice.Void();
+
+        // Act
+        var result = invoice.RecordPayment(new Money(1m, Currency));
+
+        // Assert
+        Assert.Equal(InvoiceErrors.NotPayable, result.Error);
+        Assert.Empty(invoice.Payments);
+    }
+
+    [Theory]
+    [InlineData(0, 10.5)]
+    [InlineData(2, 219.999)]
+    [InlineData(3, 1.2345)]
+    public void RecordPayment_ReturnsPaymentTooPrecise_WhenAmountHasTooManyDecimalPlaces(int minorUnits, double amount)
+    {
+        // Arrange
+        var invoice = CreateIssuedInvoice(minorUnits);
+
+        // Act
+        var result = invoice.RecordPayment(new Money((decimal)amount, Currency));
+
+        // Assert
+        Assert.Equal(InvoiceErrors.PaymentTooPrecise, result.Error);
+        Assert.Empty(invoice.Payments);
+        Assert.Equal(InvoiceStatus.Issued, invoice.Status);
+    }
+
+    [Fact]
+    public void RecordPayment_AcceptsPayment_WhenExtraDecimalPlacesAreZeros()
+    {
+        // Arrange
+        var invoice = CreateIssuedInvoice();
+
+        // Act
+        var result = invoice.RecordPayment(new Money(10.5000m, Currency));
+
+        // Assert
+        Assert.True(result.IsSuccess);
     }
 
     [Fact]
@@ -424,16 +489,16 @@ public sealed class InvoiceTests
         Assert.Equal(InvoiceErrors.NotDraft, result.Error);
     }
 
-    private static Invoice CreateDraftWithLine()
+    private static Invoice CreateDraftWithLine(int minorUnits = MinorUnits)
     {
-        var invoice = Invoice.Create(CustomerId, Currency, MinorUnits);
+        var invoice = Invoice.Create(CustomerId, Currency, minorUnits);
         invoice.AddLine("website work exploration", 7.5m, new Money(38m, Currency));
         return invoice;
     }
 
-    private static Invoice CreateIssuedInvoice()
+    private static Invoice CreateIssuedInvoice(int minorUnits = MinorUnits)
     {
-        var invoice = CreateDraftWithLine();
+        var invoice = CreateDraftWithLine(minorUnits);
         _ = invoice.Issue(1, IssueDate, DueDate);
         return invoice;
     }

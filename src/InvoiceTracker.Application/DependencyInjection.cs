@@ -5,6 +5,7 @@ using InvoiceTracker.Application.Customers.ListCustomers;
 using InvoiceTracker.Application.Invoices.CreateInvoice;
 using InvoiceTracker.Application.Invoices.IssueInvoice;
 using InvoiceTracker.Application.Invoices.ListInvoices;
+using InvoiceTracker.Application.Invoices.RecordPayment;
 using InvoiceTracker.Application.Invoices.VoidInvoice;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -36,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<VoidInvoiceHandler>();
 
         services.AddScoped<ListInvoicesHandler>();
+
+        services.AddScoped<RecordPaymentHandler>();
 
         return services;
     }

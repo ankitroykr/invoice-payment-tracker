@@ -1,4 +1,5 @@
 using InvoiceTracker.Api;
+using InvoiceTracker.Api.Payments;
 using InvoiceTracker.Api.Security;
 using InvoiceTracker.Application;
 using InvoiceTracker.Infrastructure;
@@ -80,6 +81,7 @@ try
     app.UseAuthorization();
 
     app.MapControllers();
+    app.MapPaymentEndpoints();
 
     app.MapHealthChecks("/health/live",
             new HealthCheckOptions { Predicate = _ => false, ResponseWriter = HealthCheckResponseWriter.WriteResponse })

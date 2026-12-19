@@ -45,6 +45,7 @@ public sealed class RecordPaymentHandler(
             return Result.Failure<Money>(saveResult.Error!);
         }
 
-        return Result.Success(invoice.Balance);
+        // Amounts come back from decimal(19,4) as 120.0000. Rounding shows the currency's decimal places: 120.00.
+        return Result.Success(invoice.Balance.Round(invoice.CurrencyMinorUnits));
     }
 }

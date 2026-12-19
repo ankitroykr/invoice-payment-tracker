@@ -6,7 +6,7 @@ namespace InvoiceTracker.Application.Invoices;
 /// <param name="Id">The invoice's identifier, assigned by the database.</param>
 /// <param name="CustomerId">The identifier of the customer the invoice is for.</param>
 /// <param name="Number">The invoice number, for example, INV-2026-0001, or <see langword="null"/> while it is a draft.</param>
-/// <param name="Status">The invoice's status: Draft, Issued, Paid or Void.</param>
+/// <param name="Status">The invoice's status: Draft, Issued, PartiallyPaid, Paid or Void.</param>
 /// <param name="Currency">The three-letter currency code all amounts on the invoice are in.</param>
 /// <param name="IssueDate">The date the invoice was issued, or <see langword="null"/> while it is a draft.</param>
 /// <param name="DueDate">The date payment is due, or <see langword="null"/> while it is a draft.</param>
@@ -21,4 +21,10 @@ public sealed record InvoiceResponse(
     DateOnly? IssueDate,
     DateOnly? DueDate,
     decimal Total,
-    IReadOnlyList<InvoiceLineResponse> Lines);
+    IReadOnlyList<InvoiceLineResponse> Lines)
+{
+    /// <summary>
+    /// The remaining amount owed.
+    /// </summary>
+    public decimal Balance { get; init; }
+}

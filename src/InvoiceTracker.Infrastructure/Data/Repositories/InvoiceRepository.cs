@@ -13,6 +13,7 @@ public sealed class InvoiceRepository(InvoiceTrackerDbContext dbContext)
     {
         return _dbContext.Invoices
             .Include(i => i.Lines)
+            .Include(i => i.Payments)
             .SingleOrDefaultAsync(i => i.Id == id, cancellationToken);
     }
 }

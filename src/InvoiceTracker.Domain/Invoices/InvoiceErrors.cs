@@ -27,6 +27,18 @@ public static class InvoiceErrors
         Error.BusinessRule("Invoice.NotIssued", "Only an issued invoice can be voided.");
 
     /// <summary>
+    /// The payment would make the total payments greater than the invoice total.
+    /// </summary>
+    public static readonly Error Overpayment =
+        Error.BusinessRule("Invoice.Overpayment", "A payment cannot be greater than the invoice balance.");
+
+    /// <summary>
+    /// The invoice has no remaining balance, so another payment cannot be recorded.
+    /// </summary>
+    public static readonly Error AlreadyPaid =
+        Error.BusinessRule("Invoice.AlreadyPaid", "The invoice has already been paid in full.");
+
+    /// <summary>
     /// The customer the invoice is for does not exist, so the invoice cannot be created.
     /// </summary>
     public static readonly Error CustomerNotFound =

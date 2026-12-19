@@ -295,6 +295,94 @@ public sealed class InvoiceTests
     }
 
     [Fact]
+    public void RecordPayment_AddsPaymentAndSetsPartiallyPaid_WhenPaymentIsLessThanBalance()
+    {
+        // Arrange
+        var invoice = CreateIssuedInvoice();
+        var payment = new Money(100m, Currency);
+
+        // Act
+        var result = invoice.RecordPayment(payment);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(InvoiceStatus.PartiallyPaid, invoice.Status);
+        Assert.Equal(new Money(100m, Currency), Assert.Single(invoice.Payments).Money);
+        Assert.Equal(new Money(185m, Currency), invoice.Balance);
+    }
+
+    [Fact]
+    public void RecordPayment_SetsPaidAndZeroBalance_WhenPaymentMatchesBalance()
+    {
+        // Arrange
+        var invoice = CreateIssuedInvoice();
+
+        // Act
+        var result = invoice.RecordPayment(new Money(invoice.Total.Amount, Currency));
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(InvoiceStatus.Paid, invoice.Status);
+        Assert.Equal(new Money(0m, Currency), invoice.Balance);
+    }
+
+    [Fact]
+    public void RecordPayment_ReturnsOverpayment_WhenPaymentExceedsBalance()
+    {
+        // Arrange
+        var invoice = CreateIssuedInvoice();
+
+        // Act
+        var result = invoice.RecordPayment(new Money(invoice.Total.Amount + 0.01m, Currency));
+
+        // Assert
+        Assert.True(result.IsFailure);
+        Assert.Equal(InvoiceErrors.Overpayment, result.Error);
+        Assert.Empty(invoice.Payments);
+        Assert.Equal(InvoiceStatus.Issued, invoice.Status);
+    }
+
+    [Fact]
+    public void RecordPayment_ReturnsAlreadyPaid_WhenInvoiceIsPaid()
+    {
+        // Arrange
+        var invoice = CreateIssuedInvoice();
+        invoice.RecordPayment(new Money(invoice.Total.Amount, Currency));
+
+        // Act
+        var result = invoice.RecordPayment(new Money(1m, Currency));
+
+        // Assert
+        Assert.True(result.IsFailure);
+        Assert.Equal(InvoiceErrors.AlreadyPaid, result.Error);
+    }
+
+    [Fact]
+    public void RecordPayment_ReturnsNotIssued_WhenInvoiceIsDraft()
+    {
+        // Arrange
+        var invoice = CreateDraftWithLine();
+
+        // Act
+        var result = invoice.RecordPayment(new Money(1m, Currency));
+
+        // Assert
+        Assert.True(result.IsFailure);
+        Assert.Equal(InvoiceErrors.NotIssued, result.Error);
+    }
+
+    [Fact]
+    public void RecordPayment_ThrowsArgumentOutOfRangeException_WhenPaymentIsNotPositive()
+    {
+        // Arrange
+        var invoice = CreateIssuedInvoice();
+
+        // Act & Assert
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => invoice.RecordPayment(new Money(0m, Currency)));
+    }
+
+    [Fact]
     public void CanIssue_ReturnsSuccess_WhenDraftHasLines()
     {
         // Arrange

@@ -16,6 +16,19 @@ public class InvoiceTrackerDbContext(DbContextOptions<InvoiceTrackerDbContext> o
 
     public DbSet<Currency> Currencies { get; set; }
 
+    public override async Task<int> SaveChangesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrencyException(exception);
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(InvoiceTrackerDbContext).Assembly);

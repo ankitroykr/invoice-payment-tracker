@@ -16,6 +16,11 @@ public enum InvoiceStatus
     Issued,
 
     /// <summary>
+    /// Some, but not all, of the full amount of the invoice has been paid.
+    /// </summary>
+    PartiallyPaid,
+
+    /// <summary>
     /// The full amount of the invoice has been paid.
     /// </summary>
     Paid,

@@ -39,7 +39,11 @@ public sealed class RecordPaymentHandler(
             return Result.Failure<Money>(recordResult.Error!);
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        var saveResult = await unitOfWork.TrySaveChangesAsync(InvoiceErrors.ConcurrentChange, cancellationToken);
+        if (!saveResult.IsSuccess)
+        {
+            return Result.Failure<Money>(saveResult.Error!);
+        }
 
         return Result.Success(invoice.Balance);
     }

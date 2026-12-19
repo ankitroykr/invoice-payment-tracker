@@ -25,7 +25,8 @@ public sealed class VoidInvoiceHandler(
     /// <returns>
     /// A successful result, a validation error with field errors when the command is invalid,
     /// <see cref="InvoiceErrors.NotFound"/> when the invoice doesn't exist,
-    /// or <see cref="InvoiceErrors.NotIssued"/> when it is still a draft or already void.
+    /// <see cref="InvoiceErrors.NotIssued"/> when it is still a draft or already void,
+    /// or <see cref="InvoiceErrors.ConcurrentChange"/> when another request changed it first.
     /// </returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public async Task<Result> HandleAsync(VoidInvoiceCommand command, CancellationToken cancellationToken = default)
@@ -50,8 +51,6 @@ public sealed class VoidInvoiceHandler(
             return result;
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return Result.Success();
+        return await unitOfWork.TrySaveChangesAsync(InvoiceErrors.ConcurrentChange, cancellationToken);
     }
 }

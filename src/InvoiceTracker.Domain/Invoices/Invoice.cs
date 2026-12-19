@@ -8,6 +8,7 @@ namespace InvoiceTracker.Domain.Invoices;
 public sealed class Invoice : IAggregateRoot
 {
     private readonly List<InvoiceLine> _lines = [];
+    private readonly List<Payment> _payments = [];
 
     /// <summary>
     /// The invoice's identifier. The database assigns it when the invoice is saved, so it is 0 on a new invoice.
@@ -51,14 +52,29 @@ public sealed class Invoice : IAggregateRoot
     public DateOnly? DueDate { get; private set; }
 
     /// <summary>
+    /// The SQL Server row version used to detect concurrent changes.
+    /// </summary>
+    public byte[] RowVersion { get; private set; } = [];
+
+    /// <summary>
     /// The invoice's lines. Callers can read them but not add or remove them directly.
     /// </summary>
     public IReadOnlyCollection<InvoiceLine> Lines => _lines.AsReadOnly();
 
     /// <summary>
+    /// The payments recorded against the invoice. Existing entries are never changed or removed.
+    /// </summary>
+    public IReadOnlyCollection<Payment> Payments => _payments.AsReadOnly();
+
+    /// <summary>
     /// The sum of the line totals, in the invoice's currency. It is 0 when the invoice has no lines.
     /// </summary>
     public Money Total => new(_lines.Sum(invoiceLine => invoiceLine.Total), Currency);
+
+    /// <summary>
+    /// The remaining amount owed, after all recorded payments.
+    /// </summary>
+    public Money Balance => Total - new Money(_payments.Sum(payment => payment.Amount), Currency);
 
     private Invoice(int customerId, string currency, int currencyMinorUnits)
     {
@@ -179,6 +195,50 @@ public sealed class Invoice : IAggregateRoot
         }
 
         Status = InvoiceStatus.Void;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Records a payment against an issued invoice and updates its paid status.
+    /// </summary>
+    /// <param name="payment">The positive payment amount in the invoice's currency.</param>
+    /// <returns>
+    /// A success, or a failure with <see cref="InvoiceErrors.NotIssued"/>,
+    /// <see cref="InvoiceErrors.AlreadyPaid"/> or <see cref="InvoiceErrors.Overpayment"/>.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">The payment is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The payment amount is 0 or less.</exception>
+    /// <exception cref="ArgumentException">The payment is in a different currency.</exception>
+    public Result RecordPayment(Money payment)
+    {
+        ArgumentNullException.ThrowIfNull(payment);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(payment.Amount);
+
+        if (payment.Currency != Currency)
+        {
+            throw new ArgumentException(
+                $"The payment currency {payment.Currency} must match invoice currency {Currency}.",
+                nameof(payment));
+        }
+
+        if (Status == InvoiceStatus.Draft || Status == InvoiceStatus.Void)
+        {
+            return Result.Failure(InvoiceErrors.NotIssued);
+        }
+
+        if (Status == InvoiceStatus.Paid)
+        {
+            return Result.Failure(InvoiceErrors.AlreadyPaid);
+        }
+
+        if (payment.Amount > Balance.Amount)
+        {
+            return Result.Failure(InvoiceErrors.Overpayment);
+        }
+
+        _payments.Add(new Payment(payment));
+        Status = Balance.Amount == 0 ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
 
         return Result.Success();
     }

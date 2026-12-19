@@ -13,6 +13,10 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
     {
         builder.HasKey(i => i.Id);
 
+        builder.Property(i => i.RowVersion)
+            .IsRowVersion()
+            .IsConcurrencyToken();
+
         builder.Property(i => i.Currency)
             .HasMaxLength(3)
             .IsFixedLength()
@@ -42,5 +46,17 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .WithOne()
             .HasForeignKey(l => l.InvoiceId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.OwnsMany(i => i.Payments, payment =>
+        {
+            payment.ToTable("Payments");
+            payment.HasKey(p => p.Id);
+            payment.Property(p => p.Amount).HasPrecision(19, 4);
+            payment.Property(p => p.Currency)
+                .HasMaxLength(3)
+                .IsFixedLength()
+                .IsUnicode(false);
+            payment.WithOwner().HasForeignKey("InvoiceId");
+        });
     }
 }

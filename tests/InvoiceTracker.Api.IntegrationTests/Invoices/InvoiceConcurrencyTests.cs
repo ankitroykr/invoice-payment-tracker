@@ -5,6 +5,7 @@ using InvoiceTracker.Api.Security;
 using InvoiceTracker.Application.Invoices.IssueInvoice;
 using InvoiceTracker.Application.Invoices.RecordPayment;
 using InvoiceTracker.Application.Invoices.VoidInvoice;
+using InvoiceTracker.Domain.Common;
 using InvoiceTracker.Domain.Invoices;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace InvoiceTracker.Api.IntegrationTests.Invoices;
 
 /// <summary>
-/// Each test loads an invoice, lets another request change it, then runs a handler with the outdated invoice.
+/// Each test loads an invoice, lets another request change it, then acts on the outdated invoice.
 /// </summary>
 public sealed class InvoiceConcurrencyTests(InvoiceTrackerApiFactory factory) : DatabaseTestBase(factory)
 {
@@ -77,12 +78,41 @@ public sealed class InvoiceConcurrencyTests(InvoiceTrackerApiFactory factory) : 
         Assert.Equal(InvoiceErrors.ConcurrentChange, result.Error);
     }
 
+    [Fact]
+    public async Task SaveChangesAsync_ThrowsConcurrencyException_WhenAnotherPaymentWasSavedFirst()
+    {
+        // Arrange
+        var client = Factory.CreateAuthenticatedClient(AppRoles.ReadWrite);
+        var invoiceId = await client.CreateInvoiceAsync();
+        await IssueAsync(client, invoiceId);
+        await PayAsync(invoiceId, 20m);
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IInvoiceRepository>();
+        var invoice = await repository.GetByIdAsync(invoiceId, TestContext.Current.CancellationToken);
+        Assert.NotNull(invoice);
+        await PayAsync(invoiceId, 150m);
+        var payment = invoice.RecordPayment(new Money(150m, invoice.Currency));
+        Assert.True(payment.IsSuccess);
+
+        // Act and assert
+        await Assert.ThrowsAsync<ConcurrencyException>(() =>
+            repository.UnitOfWork.SaveChangesAsync(TestContext.Current.CancellationToken));
+    }
+
     // The scope's DbContext keeps tracking this copy, so a handler in the same scope works with the outdated version.
     private static async Task LoadInvoiceAsync(IServiceProvider services, int invoiceId)
     {
         var invoice = await services.GetRequiredService<IInvoiceRepository>()
             .GetByIdAsync(invoiceId, TestContext.Current.CancellationToken);
         Assert.NotNull(invoice);
+    }
+
+    private async Task PayAsync(int invoiceId, decimal amount)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var result = await scope.ServiceProvider.GetRequiredService<RecordPaymentHandler>()
+            .HandleAsync(new RecordPaymentCommand(invoiceId, amount), TestContext.Current.CancellationToken);
+        Assert.True(result.IsSuccess);
     }
 
     private static async Task IssueAsync(HttpClient client, int invoiceId)

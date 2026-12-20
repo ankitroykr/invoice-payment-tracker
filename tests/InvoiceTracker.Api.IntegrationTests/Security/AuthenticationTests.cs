@@ -4,6 +4,10 @@ using System.Security.Cryptography;
 
 using InvoiceTracker.Api.IntegrationTests.Infrastructure;
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace InvoiceTracker.Api.IntegrationTests.Security;
@@ -75,6 +79,36 @@ public sealed class AuthenticationTests(InvoiceTrackerApiFactory factory)
 
         // Assert
         AssertInvalidTokenChallenge(response);
+    }
+
+    [Fact]
+    public void BearerOptions_TrustEntraIdAndLocalTokens_InDevelopment()
+    {
+        // Arrange
+        var entraId = factory.Services.GetRequiredService<IConfiguration>().GetSection("EntraId");
+        var optionsMonitor = factory.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>();
+
+        // Act
+        var options = optionsMonitor.Get(JwtBearerDefaults.AuthenticationScheme);
+
+        // Assert
+        Assert.True(entraId.Exists());
+        Assert.Equal(entraId["Authority"], options.Authority);
+        Assert.Contains(entraId["ClientId"], options.TokenValidationParameters.ValidAudiences);
+        Assert.Contains("https://localhost:7160", options.TokenValidationParameters.ValidAudiences);
+    }
+
+    [Fact]
+    public void BearerOptions_DoNotDownloadSigningKeys_InTests()
+    {
+        // Arrange
+        var optionsMonitor = factory.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>();
+
+        // Act
+        var options = optionsMonitor.Get(JwtBearerDefaults.AuthenticationScheme);
+
+        // Assert
+        Assert.Null(options.ConfigurationManager);
     }
 
     private async Task<HttpResponseMessage> SendWithTokenAsync(string token)

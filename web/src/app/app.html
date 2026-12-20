@@ -1,6 +1,38 @@
 <header class="border-b border-gray-200">
-  <div class="mx-auto max-w-5xl px-4 py-3">
+  <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
     <span class="text-lg font-semibold">Invoice Tracker</span>
+    @if (signOutFailed()) {
+      <p role="alert">
+        We couldn't finish signing you out. You may still be signed in to Microsoft.
+        <a class="underline" href="/">Refresh the page</a>
+      </p>
+    } @else if (account(); as signedIn) {
+      <div class="flex items-center gap-4">
+        <span>{{ signedIn.name ?? signedIn.username }}</span>
+        <button
+          type="button"
+          class="cursor-pointer rounded border border-gray-300 px-3 py-1 hover:bg-gray-100 disabled:cursor-default disabled:opacity-50"
+          [disabled]="signingOut()"
+          (click)="signOut(signedIn)"
+        >
+          Sign out
+        </button>
+      </div>
+    } @else if (account() === null) {
+      <div class="flex items-center gap-4">
+        @if (signInFailed()) {
+          <p role="alert">We couldn't sign you in.</p>
+        }
+        <button
+          type="button"
+          class="cursor-pointer rounded border border-gray-300 px-3 py-1 hover:bg-gray-100 disabled:cursor-default disabled:opacity-50"
+          [disabled]="signingIn()"
+          (click)="signIn()"
+        >
+          Sign in
+        </button>
+      </div>
+    }
   </div>
 </header>
 <main class="mx-auto max-w-5xl px-4 py-6">

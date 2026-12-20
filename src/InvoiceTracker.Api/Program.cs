@@ -53,6 +53,15 @@ try
         {
             options.MapInboundClaims = false;
             options.TokenValidationParameters.RoleClaimType = "roles";
+
+            // Kept apart from the Bearer section, which dotnet user-jwts overwrites.
+            var entraId = builder.Configuration.GetSection("EntraId");
+            if (entraId.Exists())
+            {
+                options.Authority = entraId["Authority"];
+                options.TokenValidationParameters.ValidAudiences =
+                    [.. options.TokenValidationParameters.ValidAudiences ?? [], entraId["ClientId"]];
+            }
         });
 
     builder.Services.AddAuthorizationBuilder()

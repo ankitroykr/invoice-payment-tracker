@@ -95,6 +95,9 @@ public sealed class InvoiceTrackerApiFactory : WebApplicationFactory<Program>, I
                 options.TokenValidationParameters.ValidIssuer = TestIssuer;
                 options.TokenValidationParameters.ValidAudience = TestAudience;
                 options.TokenValidationParameters.IssuerSigningKey = _signingKey;
+
+                // Stops the API downloading signing keys from Entra ID during the tests.
+                options.ConfigurationManager = null;
             });
         });
 

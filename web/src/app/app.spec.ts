@@ -18,4 +18,28 @@ describe('App', () => {
     // Assert
     expect(app).toBeTruthy();
   });
+
+  it('should show the app name in the header', async () => {
+    // Arrange
+    const fixture = TestBed.createComponent(App);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Act
+    await fixture.whenStable();
+
+    // Assert
+    expect(compiled.querySelector('header')?.textContent).toContain('Invoice Tracker');
+  });
+
+  it('should show the current page in the main area', async () => {
+    // Arrange
+    const fixture = TestBed.createComponent(App);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Act
+    await fixture.whenStable();
+
+    // Assert
+    expect(compiled.querySelector('main router-outlet')).not.toBeNull();
+  });
 });

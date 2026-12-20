@@ -321,7 +321,7 @@ The integration tests sign their own access tokens with a random key, created fo
 
 ## Continuous integration (CI)
 
-Every pull request to `main`, and every push to `main`, runs the [CI workflow](.github/workflows/ci.yml) on GitHub Actions. It restores, builds and tests the solution in Release, using the SDK pinned in `global.json`. The integration tests start SQL Server in Docker on the GitHub Actions runner. Pull requests can only be merged once the `build` check passes.
+Every pull request to `main`, and every push to `main`, runs the [CI workflow](.github/workflows/ci.yml) on GitHub Actions. It restores, builds and tests the solution in Release, using the SDK pinned in `global.json`. The integration tests start SQL Server in Docker on the GitHub Actions runner. Pull requests can only be merged once the `API build and test` and `Web build and test` checks pass.
 
 The workflow is based on GitHub's [.NET starter workflow](https://github.com/actions/starter-workflows/blob/main/ci/dotnet.yml), with read-only permissions and cancellation of outdated runs.
 

@@ -17,7 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  api:
+    name: API build and test
     runs-on: ubuntu-latest
 
     steps:
@@ -37,6 +38,7 @@ jobs:
         run: dotnet test --solution InvoiceTracker.sln --configuration Release --no-build --verbosity normal
 
   web:
+    name: Web build and test
     runs-on: ubuntu-latest
     defaults:
       run:

@@ -7,6 +7,7 @@ using InvoiceTracker.Infrastructure.Data;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Net.Http.Headers;
 
 using Scalar.AspNetCore;
 
@@ -69,6 +70,12 @@ try
         .AddPolicy(Policies.CanRead, policy => policy.RequireRole(AppRoles.Read, AppRoles.ReadWrite))
         .AddPolicy(Policies.CanWrite, policy => policy.RequireRole(AppRoles.ReadWrite));
 
+    var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+    builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+        .WithOrigins(allowedOrigins)
+        .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType)
+        .WithMethods(HttpMethods.Get, HttpMethods.Post)));
+
     var app = builder.Build();
 
     // Configure the HTTP request pipeline.
@@ -86,6 +93,7 @@ try
 
     app.UseHttpsRedirection();
 
+    app.UseCors();
     app.UseAuthentication();
     app.UseAuthorization();
 

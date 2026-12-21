@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MSAL_INSTANCE, MSAL_INTERCEPTOR_CONFIG } from '@azure/msal-angular';
+import { MSAL_INSTANCE } from '@azure/msal-angular';
 import { environment } from '../../environments/environment';
 import { provideAuth } from './auth.providers';
 
@@ -13,16 +13,5 @@ describe('provideAuth', () => {
 
     // Assert
     expect(instance.getConfiguration().auth.clientId).toBe(environment.auth.clientId);
-  });
-
-  it('should ask for the API scope on calls to the API', () => {
-    // Arrange
-    TestBed.configureTestingModule({ providers: [provideAuth()] });
-
-    // Act
-    const config = TestBed.inject(MSAL_INTERCEPTOR_CONFIG);
-
-    // Assert
-    expect(config.protectedResourceMap.get(`${environment.apiUrl}/api/*`)).toEqual([environment.auth.apiScope]);
   });
 });

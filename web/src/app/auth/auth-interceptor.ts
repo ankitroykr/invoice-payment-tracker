@@ -1,7 +1,8 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { MsalService } from '@azure/msal-angular';
-import { switchMap } from 'rxjs';
+import { InteractionRequiredAuthError } from '@azure/msal-browser';
+import { catchError, EMPTY, switchMap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 /** Adds the signed-in user's access token to calls to the API. */
@@ -11,11 +12,18 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     return next(request);
   }
 
-  return inject(MsalService)
-    .acquireTokenSilent({ scopes: [environment.auth.apiScope] })
-    .pipe(
-      switchMap((result) =>
-        next(request.clone({ setHeaders: { Authorization: `Bearer ${result.accessToken}` } })),
-      ),
-    );
+  const msal = inject(MsalService);
+  const tokenRequest = { scopes: [environment.auth.apiScope] };
+
+  return msal.acquireTokenSilent(tokenRequest).pipe(
+    catchError((error: unknown) =>
+      error instanceof InteractionRequiredAuthError
+        ? // The page leaves for the sign-in page, so the call is dropped.
+          msal.acquireTokenRedirect(tokenRequest).pipe(switchMap(() => EMPTY))
+        : throwError(() => error),
+    ),
+    switchMap((result) =>
+      next(request.clone({ setHeaders: { Authorization: `Bearer ${result.accessToken}` } })),
+    ),
+  );
 };

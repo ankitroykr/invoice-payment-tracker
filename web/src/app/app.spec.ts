@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { MsalService } from '@azure/msal-angular';
 import { BrowserAuthError, BrowserAuthErrorCodes } from '@azure/msal-browser';
 import { NEVER, Observable, of, throwError } from 'rxjs';
@@ -24,6 +25,7 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
+        provideRouter([]),
         {
           provide: MsalService,
           useValue: { handleRedirectObservable, instance, loginRedirect, logoutRedirect },
@@ -65,6 +67,33 @@ describe('App', () => {
 
     // Assert
     expect(compiled.querySelector('main router-outlet')).not.toBeNull();
+  });
+
+  it('should link to the customers page when signed in', async () => {
+    // Arrange
+    activeAccount = account;
+    const fixture = TestBed.createComponent(App);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Act
+    await fixture.whenStable();
+
+    // Assert
+    const link = compiled.querySelector('header nav a');
+    expect(link?.textContent ?? '').toContain('Customers');
+    expect(link?.getAttribute('href')).toBe('/customers');
+  });
+
+  it('should not show the navigation when signed out', async () => {
+    // Arrange
+    const fixture = TestBed.createComponent(App);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Act
+    await fixture.whenStable();
+
+    // Assert
+    expect(compiled.querySelector('header nav')).toBeNull();
   });
 
   it('should start signing in when Sign in is clicked', async () => {

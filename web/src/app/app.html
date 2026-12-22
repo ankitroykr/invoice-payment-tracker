@@ -8,6 +8,15 @@
       </p>
     } @else if (account(); as signedIn) {
       <div class="flex items-center gap-4">
+        <nav aria-label="Main">
+          <a
+            class="hover:underline"
+            routerLink="/customers"
+            routerLinkActive="font-semibold"
+            ariaCurrentWhenActive="page"
+            >Customers</a
+          >
+        </nav>
         <span>{{ signedIn.name ?? signedIn.username }}</span>
         <button
           type="button"

@@ -6,7 +6,7 @@ An invoicing API and website with exact money handling, safe concurrent payments
 
 Create an invoice, issue it with its own number, and record full or partial payments until the balance is cleared. Amounts are rounded to the currency's decimal places, and if two payments reach the same invoice at once, neither can overwrite the other.
 
-The API is built with ASP.NET Core and SQL Server and runs on Azure. Every change is tested before it's deployed. The Angular website is in progress: users can sign in with Microsoft, and the customer and invoice pages come next.
+The API is built with ASP.NET Core and SQL Server and runs on Azure. Every change is tested before it's deployed. The Angular website is in progress: users can sign in with Microsoft and see the list of customers. The invoice pages come next.
 
 ## Roadmap
 
@@ -171,7 +171,7 @@ npm --prefix web ci
 npm --prefix web start
 ```
 
-Open `http://localhost:4200` and select **Sign in**. This needs an account in the Entra ID tenant set in [`environment.development.ts`](web/src/environments/environment.development.ts). The website doesn't call the API yet, so it runs without it.
+With the API running, open `http://localhost:4200`, select **Sign in**, then **Customers**. This needs an account in the Entra ID tenant set in [`environment.development.ts`](web/src/environments/environment.development.ts), with one of the app roles listed under [Authentication](#authentication).
 
 ### Authentication
 

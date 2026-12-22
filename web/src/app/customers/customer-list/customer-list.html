@@ -1,0 +1,28 @@
+<h1 class="mb-4 text-xl font-semibold">Customers</h1>
+@let state = customers();
+@switch (state.status) {
+  @case ('loading') {
+    <p>Loading customers...</p>
+  }
+  @case ('error') {
+    <p role="alert">We couldn't load the customers.</p>
+  }
+  @case ('loaded') {
+    <table class="w-full text-left">
+      <thead class="border-b border-gray-200">
+        <tr>
+          <th scope="col" class="py-2">Name</th>
+          <th scope="col" class="py-2">Email</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (customer of state.page.items; track customer.id) {
+          <tr class="border-b border-gray-100">
+            <td class="py-2">{{ customer.name }}</td>
+            <td class="py-2">{{ customer.email }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}
